@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "branch-shift-reports",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    // SPA: unknown paths serve index.html; /api/* always hits the Worker first
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shift-reports",
+      "database_id": "7be4d146-849b-408b-9a81-cb41ec66802d",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "routes": [{ "pattern": "shift-reports.rumargibs.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

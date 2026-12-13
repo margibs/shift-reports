@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Branch Shift Reports — implementation plan (rev 2, Cloudflare SPA)</title>
+<style>
+:root{--bg:#faf9f5;--fg:#141413;--muted:#6b6862;--accent:#d97757;--success:#4a7c59;--warning:#c28b2d;--danger:#b54848;--info:#4a6b8a;--line:#e8e5dd;--oat:#e3dacc;--card:#fffefb;--s-1:4px;--s-2:8px;--s-3:16px;--s-4:24px;--s-5:32px;--s-6:64px;--r-sm:4px;--r-md:8px;--r-lg:16px;--shadow-1:0 1px 2px rgba(20,20,19,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,ui-sans-serif,system-ui,"Inter",sans-serif}
+main{max-width:780px;margin:0 auto;padding:var(--s-5) var(--s-4) var(--s-6)}
+h1{font-size:32px;line-height:1.1;margin:0 0 8px}
+h3{font-size:15px;margin:0 0 6px}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:var(--s-4) 0}
+nav.toc a{font-size:12px;text-decoration:none;color:var(--fg);background:var(--oat);padding:4px 10px;border-radius:999px}
+nav.toc a:hover{background:var(--accent);color:#fff}
+.banner{border:1px solid rgba(217,119,87,.35);background:rgba(217,119,87,.06);border-radius:var(--r-md);padding:var(--s-3);margin-top:var(--s-3)}
+.section{margin:var(--s-5) 0;padding-top:var(--s-4);border-top:1px solid var(--line);scroll-margin-top:16px}
+.section .num{font-size:48px;font-weight:600;color:var(--muted);opacity:.55;line-height:1;margin-bottom:6px}
+.section h2{font-size:24px;line-height:1.2;margin:0 0 var(--s-3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);margin-bottom:var(--s-3);box-shadow:var(--shadow-1)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--s-3)}
+.when{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:600;margin-bottom:4px}
+.pkg{display:inline-block;font-family:ui-monospace,monospace;font-size:11px;background:var(--oat);padding:2px 6px;border-radius:4px;margin:2px 4px 0 0}
+.why{font-size:13px;color:var(--muted);margin:4px 0 0}
+table{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--oat);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.c,th.c{text-align:center}
+.y{color:var(--success);font-weight:700}.n{color:var(--danger);font-weight:700}.p{color:var(--warning);font-weight:700}
+td.old{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(181,72,72,.5)}
+td.new{font-weight:600}
+.sev{font-size:10px;padding:2px 8px;border-radius:999px;font-weight:600;text-transform:uppercase;white-space:nowrap}
+.sev.l{background:rgba(74,124,89,.15);color:var(--success)}
+.sev.m{background:rgba(194,139,45,.15);color:var(--warning)}
+.sev.h{background:rgba(181,72,72,.15);color:var(--danger)}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);margin-bottom:var(--s-3);overflow-x:auto}
+.legend{font-size:12px;color:var(--muted);margin:8px 0 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:8px}
+details summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details summary::after{content:"+";color:var(--muted)}
+details[open] summary::after{content:"–"}
+details summary .tag{font-weight:400;font-size:12px;color:var(--muted);margin-left:auto;margin-right:8px}
+details .body{padding:0 14px 12px}
+details ul{margin:0;padding-left:18px}
+details li{font-size:13px}
+pre.tree{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);overflow-x:auto;margin:0;line-height:1.6}
+pre.tree .cm{color:var(--muted)}
+pre.tree .hl{color:var(--accent);font-weight:600}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-3)}
+@media (max-width:620px){.calc{grid-template-columns:1fr}}
+.calc fieldset{border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;margin:0 0 10px;background:var(--card)}
+.calc legend{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:0 4px}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0;font-size:13px}
+.row label{flex:1;color:var(--muted)}
+.row input{width:96px;padding:6px 8px;font:inherit;font-variant-numeric:tabular-nums;text-align:right;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff}
+.row input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.out{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:12px}
+.out .l{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.out .l.b{font-weight:700;border-bottom:1px solid var(--line)}
+.out .l.sub{padding-left:12px;color:var(--muted)}
+.so{margin-top:10px;padding:12px;border-radius:var(--r-md);font-size:20px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.so.short{background:rgba(181,72,72,.12);color:var(--danger)}
+.so.over{background:rgba(74,124,89,.14);color:var(--success)}
+.flag{font-size:12px;color:var(--danger);min-height:1em}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--s-3)}
+.phone{border:2px solid var(--fg);border-radius:24px;padding:14px 12px;background:var(--card);font-size:12px}
+.phone .lbl{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.phone .bar{background:var(--oat);border-radius:6px;padding:6px 8px;margin:4px 0;display:flex;justify-content:space-between}
+.phone .note{color:var(--info);font-size:11px;margin:4px 0}
+.phone .btn{background:var(--accent);color:#fff;text-align:center;border-radius:8px;padding:10px;margin-top:8px;font-weight:600}
+.phone .sticky{border-top:1px solid var(--line);margin-top:8px;padding-top:6px;display:flex;justify-content:space-between;font-weight:700}
+.dec{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;margin-bottom:8px}
+.dec.changed{border-color:var(--warning);background:rgba(194,139,45,.06)}
+.dec .t{font-size:14px;margin-bottom:6px}
+.dec .t b{color:var(--muted);font-weight:600;margin-right:6px}
+.dec .opts{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
+.dec .opts label{display:flex;gap:6px;align-items:flex-start;cursor:pointer}
+.dec textarea{display:none;width:100%;margin-top:8px;font:inherit;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:var(--r-sm);min-height:52px}
+.dec.changed textarea,.dec.q textarea{display:block}
+button.primary{background:var(--accent);color:#fff;border:0;border-radius:var(--r-md);padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;font:inherit;cursor:pointer}
+#export{width:100%;min-height:220px;margin-top:10px;font-family:ui-monospace,monospace;font-size:12px;padding:10px;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;display:none}
+footer{margin-top:var(--s-6);font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="when">Plan rev 2 · Cloudflare-only SPA · awaiting approval · 2026-12-04</div>
+  <h1>Branch Shift Reports</h1>
+  <p class="muted">End-of-shift sales &amp; cash reconciliation for a multi-branch gas station business (PH). React SPA served by a Cloudflare Worker, data in D1. Staff submit on phone, accounting checks, owners report across branches.</p>
+  <div class="banner small"><b>No code written yet.</b> Review, answer decisions in <a href="#decide">section 11</a>, hit <b>Export answers</b>, paste result back into Claude Code.</div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#changes">00 What changed</a><a href="#stack">01 Stack</a><a href="#model">02 Data model</a><a href="#flow">03 Flow</a><a href="#status">04 Status</a><a href="#perm">05 Permissions</a><a href="#calc">06 Calculations</a><a href="#mock">07 Screens</a><a href="#tree">08 Folders</a><a href="#auth">09 Auth options</a><a href="#phases">10 Phases</a><a href="#decide">11 Decisions</a><a href="#risk">12 Risks</a>
+  </nav>
+</header>
+
+<!-- 00 CHANGES -->
+<section class="section" id="changes">
+  <div class="num">00</div>
+  <h2>What changed from rev 1</h2>
+  <table>
+    <thead><tr><th>Concern</th><th>Rev 1</th><th>Rev 2 (now)</th></tr></thead>
+    <tbody>
+      <tr><td>Frontend</td><td class="old">Next.js 16 App Router</td><td class="new">Vite + React 19 SPA, React Router 7</td></tr>
+      <tr><td>Hosting</td><td class="old">Vercel</td><td class="new">One Cloudflare Worker: Static Assets (SPA) + <code>/api/*</code></td></tr>
+      <tr><td>API</td><td class="old">Server Actions</td><td class="new">Hono on the Worker, typed client (<code>hc&lt;AppType&gt;</code>)</td></tr>
+      <tr><td>Database</td><td class="old">Supabase Postgres</td><td class="new">D1 (SQLite)</td></tr>
+      <tr><td>Money type</td><td class="old">numeric(12,2)</td><td class="new">INTEGER centavos; readings &amp; liters INTEGER ×100</td></tr>
+      <tr><td>Authorization</td><td class="old">Postgres RLS</td><td class="new">Worker middleware — browser never touches DB</td></tr>
+      <tr><td>Totals</td><td class="old">SQL view</td><td class="new">Shared <code>calc.ts</code> runs in browser <i>and</i> Worker; Worker stores totals</td></tr>
+      <tr><td>Status rules / audit</td><td class="old">Postgres triggers</td><td class="new">API <code>transition()</code> + audit row in same atomic D1 batch</td></tr>
+      <tr><td>Auth</td><td class="old">Supabase Auth</td><td class="new">Decision needed — see <a href="#auth">09</a></td></tr>
+      <tr><td>Permission tests</td><td class="old">pgTAP</td><td class="new"><code>@cloudflare/vitest-pool-workers</code> against local D1</td></tr>
+      <tr><td>Local dev</td><td class="old">Docker + Supabase CLI</td><td class="new"><code>npm run dev</code> only — Vite plugin runs Worker + D1 in workerd. No Docker.</td></tr>
+      <tr><td>Exports</td><td class="old">API route CSV</td><td class="new">CSV built in browser from API JSON; print route in SPA</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">Calculations, review workflow, reports, phases and most assumptions unchanged.</p>
+</section>
+
+<!-- 01 STACK -->
+<section class="section" id="stack">
+  <div class="num">01</div>
+  <h2>Tech stack — Cloudflare only</h2>
+  <div class="grid2">
+    <div class="card"><h3>Vite + React 19 + TS</h3><p class="why">Pure client-side SPA. React Router 7 (data mode) loaders/actions — no extra fetch library.</p><span class="pkg">ui</span></div>
+    <div class="card"><h3>Tailwind v4</h3><p class="why">Mobile-first, big tap targets, <code>inputmode="decimal"</code> keypads, dark mode from OS.</p><span class="pkg">ui</span></div>
+    <div class="card"><h3>Workers + Static Assets</h3><p class="why">One Worker serves the built SPA and the API. <code>not_found_handling: "single-page-application"</code>, <code>run_worker_first: ["/api/*"]</code>. Same origin = no CORS, plain httpOnly cookies.</p><span class="pkg">infra</span></div>
+    <div class="card"><h3>Hono API</h3><p class="why">Routes under <code>/api/*</code>. Zod validation at the boundary. Exported <code>AppType</code> gives SPA a typed client with zero codegen.</p><span class="pkg">api</span></div>
+    <div class="card"><h3>D1</h3><p class="why">SQLite, migrations in repo. <code>batch()</code> = atomic save of report + children + totals + audit. Time Travel point-in-time restore.</p><span class="pkg">db</span></div>
+    <div class="card"><h3>Auth (see 09)</h3><p class="why">Recommended: Better Auth library on D1, username + password, sessions in D1. Alternative: Cloudflare Access one-time codes.</p><span class="pkg">auth</span></div>
+    <div class="card"><h3>Vitest ×2</h3><p class="why">Plain Vitest for <code>calc.ts</code>. <code>@cloudflare/vitest-pool-workers</code> runs API tests in real workerd + local D1: role × action matrix.</p><span class="pkg">test</span></div>
+    <div class="card"><h3>Tooling</h3><p class="why"><code>@cloudflare/vite-plugin</code> for dev/build. <code>cf</code> CLI (Wrangler if the Vite plugin still needs it). Neither installed yet.</p><span class="pkg">infra</span></div>
+  </div>
+</section>
+
+<!-- 02 MODEL -->
+<section class="section" id="model">
+  <div class="num">02</div>
+  <h2>Data model (D1)</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 720 400" width="100%" role="img" aria-label="Entity relationship overview">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#141413"/></marker></defs>
+      <g font-family="ui-sans-serif,system-ui" font-size="11">
+        <g stroke="#141413" stroke-width="1.3" fill="none">
+          <line x1="160" y1="45" x2="200" y2="45"/><line x1="340" y1="45" x2="380" y2="45"/><line x1="520" y1="45" x2="560" y2="45"/>
+          <path d="M450 72 V150 H360 V175"/>
+          <line x1="250" y1="215" x2="160" y2="215"/>
+          <path d="M310 255 V290 H90 V315"/><line x1="360" y1="255" x2="360" y2="315"/><path d="M410 255 V290 H620 V315"/>
+          <line x1="160" y1="345" x2="190" y2="345"/>
+          <line x1="70" y1="72" x2="70" y2="185" stroke-dasharray="3 3"/>
+        </g>
+        <path d="M540 215 H474" stroke="#141413" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+        <g><rect x="10" y="18" width="150" height="54" rx="8" fill="#e3dacc" stroke="#141413"/><text x="20" y="38" font-weight="700">users</text><text x="20" y="56" fill="#6b6862">role · + session, account</text></g>
+        <g><rect x="200" y="18" width="140" height="54" rx="8" fill="#e3dacc" stroke="#141413"/><text x="210" y="38" font-weight="700">user_branches</text><text x="210" y="56" fill="#6b6862">staff ↔ branch</text></g>
+        <g><rect x="380" y="18" width="140" height="54" rx="8" fill="#e3dacc" stroke="#141413"/><text x="390" y="38" font-weight="700">branches</text><text x="390" y="56" fill="#6b6862">shifts_per_day 1|2</text></g>
+        <g><rect x="560" y="18" width="150" height="54" rx="8" fill="#e3dacc" stroke="#141413"/><text x="570" y="38" font-weight="700">branch_fuels</text><text x="570" y="56" fill="#6b6862">fuel, pump_count, price</text></g>
+        <g><rect x="10" y="185" width="150" height="60" rx="8" fill="#fffefb" stroke="#141413"/><text x="20" y="207" font-weight="700">audit_log</text><text x="20" y="225" fill="#6b6862">who · what · when</text><text x="20" y="239" fill="#6b6862">old/new JSON (same batch)</text></g>
+        <g><rect x="250" y="175" width="220" height="80" rx="8" fill="#d97757" stroke="#141413" stroke-width="2"/><text x="262" y="198" font-weight="700" fill="#fff" font-size="13">shift_reports</text><text x="262" y="217" fill="#fff">branch + date + shift  UNIQUE</text><text x="262" y="233" fill="#fff">status, version, notes</text><text x="262" y="248" fill="#fff">totals (centavos), checked_by/at</text></g>
+        <g><rect x="540" y="185" width="170" height="60" rx="8" fill="#fffefb" stroke="#141413" stroke-dasharray="5 4"/><text x="552" y="207" font-weight="700">calc.ts (shared)</text><text x="552" y="225" fill="#6b6862">Worker recomputes on save,</text><text x="552" y="239" fill="#6b6862">writes totals columns</text></g>
+        <g><rect x="10" y="315" width="150" height="60" rx="8" fill="#e3dacc" stroke="#141413"/><text x="20" y="337" font-weight="700">report_fuels</text><text x="20" y="355" fill="#6b6862">fuel_name (snapshot)</text><text x="20" y="369" fill="#6b6862">price, liters, amount</text></g>
+        <g><rect x="190" y="315" width="120" height="60" rx="8" fill="#e3dacc" stroke="#141413"/><text x="200" y="337" font-weight="700">pump_readings</text><text x="200" y="355" fill="#6b6862">pump_no</text><text x="200" y="369" fill="#6b6862">begin, end (×100)</text></g>
+        <g><rect x="330" y="315" width="190" height="60" rx="8" fill="#e3dacc" stroke="#141413"/><text x="340" y="337" font-weight="700">report_items</text><text x="340" y="355" fill="#6b6862">kind: lubricant|discount|pos|</text><text x="340" y="369" fill="#6b6862">expense|collection|receivable</text></g>
+        <g><rect x="550" y="315" width="160" height="60" rx="8" fill="#e3dacc" stroke="#141413"/><text x="560" y="337" font-weight="700">cash_counts</text><text x="560" y="355" fill="#6b6862">denomination × qty</text><text x="560" y="369" fill="#6b6862">1000…1</text></g>
+        <text x="78" y="130" fill="#6b6862" font-size="10">acts on</text>
+      </g>
+    </svg>
+    <p class="legend">Solid = foreign key. Dashed box = code, not a table. Dashed arrow = Worker writes computed totals into the report on every save. Clay = core record.</p>
+  </div>
+
+  <details open><summary>Number storage <span class="tag">no floats anywhere</span></summary><div class="body"><ul>
+    <li>SQLite has no decimal type, so: money = <code>INTEGER</code> centavos (<code>₱60.00 → 6000</code>); meter readings and liters = <code>INTEGER</code> ×100 (<code>1150.00 → 115000</code>).</li>
+    <li>Same integers in TS — the live calculator in <a href="#calc">06</a> already works this way. Formatting to <code>₱1,234.56</code> only at display.</li>
+  </ul></div></details>
+  <details><summary>shift_reports <span class="tag">core</span></summary><div class="body"><ul>
+    <li><code>id, branch_id, report_date TEXT 'YYYY-MM-DD', shift_no</code> — <b>UNIQUE(branch_id, report_date, shift_no)</b></li>
+    <li><code>shift_no ≤ branch.shifts_per_day</code> — checked in API</li>
+    <li><code>status</code> CHECK in (draft, submitted, returned, checked), <code>return_comment</code></li>
+    <li><code>notes, coins_other_centavos, version</code> (optimistic lock)</li>
+    <li>Totals written by Worker: <code>total_liters_x100, gross, deductions, expected_cash, actual_cash, short_over, collections</code> (centavos) — reports become plain <code>SUM()</code></li>
+    <li><code>carried_from_report_id, created_by/at, updated_by/at, submitted_by/at, checked_by/at</code></li>
+  </ul></div></details>
+  <details><summary>report_items <span class="tag">one table, 6 kinds</span></summary><div class="body"><ul>
+    <li><code>kind, description, fuel_name, qty, unit_price, liters_x100, peso_off, pay_type, ref_no, category, amount, sort_order</code></li>
+    <li><code>amount</code> computed by <code>calc.ts</code> in Worker: lubricant = qty×price · discount = liters×peso off · else entered</li>
+    <li>"Line items to check" report = one query. AR itemized here as <code>receivable</code>.</li>
+  </ul></div></details>
+  <details><summary>report_fuels + pump_readings <span class="tag">fuel sales</span></summary><div class="body"><ul>
+    <li><code>report_fuels(id, report_id, fuel_name, price, liters_x100, amount)</code> — name copied, not FK</li>
+    <li><code>pump_readings(report_fuel_id, pump_no, begin_reading, end_reading)</code> nullable</li>
+  </ul></div></details>
+  <details><summary>Users &amp; config <span class="tag">admin</span></summary><div class="body"><ul>
+    <li><code>users</code> + <code>session</code> + <code>account</code> — owned by auth library; app adds <code>role, active, full_name</code></li>
+    <li><code>branches, branch_fuels, user_branches, expense_categories, settings</code> — same as rev 1</li>
+  </ul></div></details>
+  <details><summary>Why totals are stored now <span class="tag">changed from rev 1</span></summary><div class="body"><ul>
+    <li>Rev 1 used a view because Supabase lets the browser write to the DB directly — stored totals could be faked.</li>
+    <li>Here only the Worker writes. It ignores any totals the browser sends and recomputes with <code>calc.ts</code>. One formula, two runtimes, zero drift.</li>
+  </ul></div></details>
+</section>
+
+<!-- 03 FLOW -->
+<section class="section" id="flow">
+  <div class="num">03</div>
+  <h2>Data flow</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 720 250" width="100%" role="img" aria-label="Data flow">
+      <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#141413"/></marker></defs>
+      <g font-family="ui-sans-serif,system-ui" font-size="11">
+        <rect x="10" y="10" width="130" height="40" rx="8" fill="#e3dacc" stroke="#141413"/><text x="75" y="34" text-anchor="middle">localStorage</text>
+        <rect x="10" y="95" width="130" height="56" rx="8" fill="#d97757" stroke="#141413" stroke-width="2"/><text x="75" y="119" text-anchor="middle" fill="#fff" font-weight="700">SPA entry form</text><text x="75" y="136" text-anchor="middle" fill="#fff">(phone browser)</text>
+        <rect x="10" y="195" width="130" height="40" rx="8" fill="#e3dacc" stroke="#141413"/><text x="75" y="219" text-anchor="middle">calc.ts (live)</text>
+        <rect x="200" y="10" width="170" height="40" rx="8" fill="#fffefb" stroke="#141413"/><text x="285" y="28" text-anchor="middle">Static Assets</text><text x="285" y="42" text-anchor="middle" fill="#6b6862">index.html + JS bundle</text>
+        <rect x="200" y="90" width="170" height="66" rx="8" fill="#e3dacc" stroke="#141413" stroke-width="2"/><text x="285" y="112" text-anchor="middle" font-weight="700">Worker · Hono /api</text><text x="285" y="129" text-anchor="middle">session · role · branch check</text><text x="285" y="145" text-anchor="middle">calc.ts recompute</text>
+        <rect x="430" y="95" width="120" height="56" rx="8" fill="#e3dacc" stroke="#141413" stroke-width="2"/><text x="490" y="119" text-anchor="middle" font-weight="700">D1</text><text x="490" y="136" text-anchor="middle">atomic batch</text>
+        <rect x="600" y="95" width="110" height="56" rx="8" fill="#fffefb" stroke="#141413" stroke-dasharray="5 4"/><text x="655" y="119" text-anchor="middle">Time Travel</text><text x="655" y="136" text-anchor="middle" fill="#6b6862">restore</text>
+        <rect x="430" y="195" width="120" height="40" rx="8" fill="#e3dacc" stroke="#141413"/><text x="490" y="219" text-anchor="middle">Reports pages</text>
+        <rect x="600" y="195" width="110" height="40" rx="8" fill="#e3dacc" stroke="#141413"/><text x="655" y="213" text-anchor="middle">CSV · Print</text><text x="655" y="227" text-anchor="middle" fill="#6b6862">in browser</text>
+        <g stroke="#141413" stroke-width="1.4" fill="none">
+          <line x1="140" y1="123" x2="198" y2="123" marker-end="url(#a2)"/>
+          <line x1="370" y1="123" x2="428" y2="123" marker-end="url(#a2)"/>
+          <path d="M200 40 H170 V110 H142" marker-end="url(#a2)" stroke-dasharray="3 3"/>
+          <line x1="550" y1="123" x2="598" y2="123" stroke-dasharray="5 4" marker-end="url(#a2)"/>
+          <path d="M340 156 V215 H428" marker-end="url(#a2)"/>
+          <line x1="550" y1="215" x2="598" y2="215" marker-end="url(#a2)"/>
+          <line x1="75" y1="95" x2="75" y2="52" stroke-dasharray="3 3" marker-end="url(#a2)"/>
+          <line x1="75" y1="151" x2="75" y2="193" stroke-dasharray="3 3" marker-end="url(#a2)"/>
+        </g>
+        <text x="172" y="116" text-anchor="middle" fill="#6b6862" font-size="10">2s idle</text>
+        <text x="84" y="76" fill="#6b6862" font-size="10">every keystroke</text>
+        <text x="84" y="176" fill="#6b6862" font-size="10">every keystroke</text>
+        <text x="350" y="190" fill="#6b6862" font-size="10">JSON</text>
+      </g>
+    </svg>
+    <p class="legend">Solid = network request. Dashed (left) = in-browser, works offline. Dashed (right) = platform backup. All of it is one Worker + one D1 database.</p>
+  </div>
+  <div class="card"><h3>Carry-over on "New report"</h3>
+    <p class="why">Worker finds latest report for branch where <code>(date, shift) &lt; (new date, new shift)</code>, copies each pump's end → begin and each fuel price. Snapshot once. Note: <i>"Beginning readings carried from 2026-12-03, shift 2"</i> or <i>"First report for this branch: enter beginning readings."</i></p>
+  </div>
+</section>
+
+<!-- 04 STATUS -->
+<section class="section" id="status">
+  <div class="num">04</div>
+  <h2>Review workflow</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 720 200" width="100%" role="img" aria-label="Status state machine">
+      <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#141413"/></marker></defs>
+      <g font-family="ui-sans-serif,system-ui" font-size="12">
+        <rect x="20" y="70" width="120" height="50" rx="25" fill="#e3dacc" stroke="#141413"/><text x="80" y="100" text-anchor="middle" font-weight="700">Draft</text>
+        <rect x="270" y="70" width="140" height="50" rx="25" fill="#fffefb" stroke="#4a6b8a" stroke-width="2"/><text x="340" y="100" text-anchor="middle" font-weight="700">Submitted</text>
+        <rect x="560" y="70" width="140" height="50" rx="25" fill="#4a7c59" stroke="#141413"/><text x="630" y="100" text-anchor="middle" font-weight="700" fill="#fff">Checked ✓</text>
+        <rect x="270" y="150" width="140" height="40" rx="20" fill="#fffefb" stroke="#c28b2d" stroke-width="2"/><text x="340" y="175" text-anchor="middle" font-weight="700">Returned</text>
+        <g stroke="#141413" stroke-width="1.4" fill="none">
+          <line x1="140" y1="95" x2="268" y2="95" marker-end="url(#a3)"/>
+          <line x1="410" y1="95" x2="558" y2="95" marker-end="url(#a3)"/>
+          <path d="M370 120 V148" marker-end="url(#a3)"/>
+          <path d="M310 150 V122" marker-end="url(#a3)"/>
+          <path d="M630 70 C630 20 340 20 340 68" stroke="#b54848" stroke-dasharray="5 4" marker-end="url(#a3)"/>
+        </g>
+        <g font-size="10" fill="#6b6862">
+          <text x="204" y="88" text-anchor="middle">staff submit</text>
+          <text x="484" y="88" text-anchor="middle">accounting check</text>
+          <text x="484" y="110" text-anchor="middle">records who + when</text>
+          <text x="420" y="140">return + comment</text>
+          <text x="180" y="140">staff fix + resubmit</text>
+          <text x="485" y="30" text-anchor="middle" fill="#b54848">admin edits content → check cleared</text>
+        </g>
+      </g>
+    </svg>
+    <p class="legend">One <code>transition(report, user, to)</code> function in the Worker owns every status change. Status update + <code>audit_log</code> row written in the same D1 batch — both or neither.</p>
+  </div>
+</section>
+
+<!-- 05 PERMISSIONS -->
+<section class="section" id="perm">
+  <div class="num">05</div>
+  <h2>Permissions (enforced in Worker)</h2>
+  <table>
+    <thead><tr><th>Action</th><th class="c">Admin</th><th class="c">Accounting</th><th class="c">Staff</th></tr></thead>
+    <tbody>
+      <tr><td>See reports</td><td class="c y">all</td><td class="c y">all</td><td class="c p">own branches</td></tr>
+      <tr><td>Create / edit report content</td><td class="c y">✓</td><td class="c n">✗</td><td class="c p">own branches, not Checked</td></tr>
+      <tr><td>Submit</td><td class="c y">✓</td><td class="c n">✗</td><td class="c y">✓</td></tr>
+      <tr><td>Mark Checked / Return</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">✗</td></tr>
+      <tr><td>Delete report</td><td class="c y">✓</td><td class="c n">✗</td><td class="c p">own drafts</td></tr>
+      <tr><td>Branches, fuels, pumps, prices</td><td class="c y">✓</td><td class="c n">✗</td><td class="c n">✗</td></tr>
+      <tr><td>Users &amp; branch assignment</td><td class="c y">✓</td><td class="c n">✗</td><td class="c n">✗</td></tr>
+      <tr><td>Expense categories</td><td class="c y">✓</td><td class="c n">✗</td><td class="c n">✗</td></tr>
+      <tr><td>Monthly reports + export</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">✗</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">Every <code>/api/*</code> route passes one middleware (session → user → role). Report routes call <code>canAccessBranch</code> / <code>canEditReport</code> in <code>worker/access.ts</code>. Staff list queries always filter by assigned branches in SQL. Tests hit each row as each role. Browser never holds DB credentials.</p>
+</section>
+
+<!-- 06 CALC -->
+<section class="section" id="calc">
+  <div class="num">06</div>
+  <h2>Calculations — live demo</h2>
+  <p class="muted small">Prefilled with the spec's test case (Branch A, 2026-12-04, shift 1). Edit any number. Integer-centavo math, same as planned <code>shared/calc.ts</code> — which runs here in the browser and again in the Worker on save.</p>
+  <div class="calc">
+    <div>
+      <fieldset><legend>Premium</legend>
+        <div class="row"><label for="pP">Price ₱/L</label><input id="pP" inputmode="decimal" value="60.00"></div>
+        <div class="row"><label for="pB">Pump 1 begin</label><input id="pB" inputmode="decimal" value="1000.00"></div>
+        <div class="row"><label for="pE">Pump 1 end</label><input id="pE" inputmode="decimal" value="1150.00"></div>
+        <div class="flag" id="pF"></div>
+      </fieldset>
+      <fieldset><legend>Diesel</legend>
+        <div class="row"><label for="dP">Price ₱/L</label><input id="dP" inputmode="decimal" value="55.00"></div>
+        <div class="row"><label for="dB">Pump 1 begin</label><input id="dB" inputmode="decimal" value="500.00"></div>
+        <div class="row"><label for="dE">Pump 1 end</label><input id="dE" inputmode="decimal" value="600.00"></div>
+        <div class="flag" id="dF"></div>
+      </fieldset>
+      <fieldset><legend>Sales &amp; deductions</legend>
+        <div class="row"><label for="lQ">Lubricant qty</label><input id="lQ" inputmode="decimal" value="2"></div>
+        <div class="row"><label for="lP">Lubricant price</label><input id="lP" inputmode="decimal" value="250.00"></div>
+        <div class="row"><label for="xL">Discount liters</label><input id="xL" inputmode="decimal" value="20"></div>
+        <div class="row"><label for="xO">Discount ₱ off/L</label><input id="xO" inputmode="decimal" value="2.00"></div>
+        <div class="row"><label for="pos">GCash / POS</label><input id="pos" inputmode="decimal" value="1000.00"></div>
+        <div class="row"><label for="ar">Accounts receivable</label><input id="ar" inputmode="decimal" value="2000.00"></div>
+        <div class="row"><label for="ex">Expenses</label><input id="ex" inputmode="decimal" value="160.00"></div>
+        <div class="row"><label for="col">Collections</label><input id="col" inputmode="decimal" value="0.00"></div>
+      </fieldset>
+      <fieldset><legend>Cash count</legend>
+        <div class="row"><label for="c1000">₱1000 ×</label><input id="c1000" inputmode="numeric" value="11"></div>
+        <div class="row"><label for="c500">₱500 ×</label><input id="c500" inputmode="numeric" value="1"></div>
+        <div class="row"><label for="c100">₱100 ×</label><input id="c100" inputmode="numeric" value="2"></div>
+        <div class="row"><label for="coin">Coins / other ₱</label><input id="coin" inputmode="decimal" value="50.00"></div>
+      </fieldset>
+    </div>
+    <div>
+      <div class="out" id="out" aria-live="polite"></div>
+      <div class="so" id="so"></div>
+      <p class="muted small">Collections shown separately, <b>not</b> in expected cash — <code>TODO: confirm with client</code>.<br>Negative liters flagged and excluded. Empty reading = pump not counted.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 07 MOCKUPS -->
+<section class="section" id="mock">
+  <div class="num">07</div>
+  <h2>Screens (rough)</h2>
+  <div class="phones">
+    <div class="phone"><div class="lbl">A · Entry form</div>
+      <div class="bar"><b>Branch A</b><span>Dec 4 · Shift 1</span></div>
+      <div class="note">ⓘ Beginning readings carried from Dec 3, shift 2</div>
+      <div class="bar"><span>▾ Fuel sales</span><span>₱14,500.00</span></div>
+      <div class="bar"><span>▸ Lubricants</span><span>₱500.00</span></div>
+      <div class="bar"><span>▸ Discounts</span><span>₱40.00</span></div>
+      <div class="bar"><span>▸ POS / e-pay</span><span>₱1,000.00</span></div>
+      <div class="bar"><span>▸ Expenses</span><span>₱160.00</span></div>
+      <div class="bar"><span>▸ Cash count</span><span>₱11,750.00</span></div>
+      <div class="sticky"><span>Short</span><span style="color:var(--danger)">−₱50.00</span></div>
+      <div class="muted small">Saved 2s ago ✓ — sticky bar always visible</div>
+    </div>
+    <div class="phone"><div class="lbl">B · Accounting review</div>
+      <div class="bar"><b>Submitted (4)</b><span>All branches ▾</span></div>
+      <div class="bar"><span>Branch A · Dec 4 · S1</span><span style="color:var(--danger)">−50.00</span></div>
+      <div class="bar"><span>Branch B · Dec 4 · S1</span><span style="color:var(--success)">+12.00</span></div>
+      <div class="bar"><span>Branch A · Dec 3 · S2</span><span>0.00</span></div>
+      <div class="btn">✓ Mark Checked</div>
+      <div class="muted small" style="text-align:center;margin-top:6px">or Return with comment</div>
+    </div>
+    <div class="phone"><div class="lbl">C · Monthly summary</div>
+      <div class="bar"><b>Dec 2026</b><span>Export CSV</span></div>
+      <div class="bar"><span>Branch A · 8 shifts</span><span>₱120k</span></div>
+      <div class="bar"><span>Branch B · 4 shifts</span><span>₱64k</span></div>
+      <div class="sticky"><span>Total</span><span>₱184k</span></div>
+      <div class="muted small">Tap row → per-shift detail</div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 FOLDERS -->
+<section class="section" id="tree">
+  <div class="num">08</div>
+  <h2>Folder structure</h2>
+<pre class="tree mono">src/
+  shared/                          <span class="cm"># runs in browser AND Worker</span>
+    <span class="hl">calc.ts</span>  calc.test.ts
+    carryover.ts  carryover.test.ts
+    money.ts                       <span class="cm"># centavos ⇄ "₱1,234.56"</span>
+    schema.ts                      <span class="cm"># zod request shapes</span>
+  worker/
+    index.ts                       <span class="cm"># Hono app on /api/*, exports AppType</span>
+    auth.ts                        <span class="cm"># session lookup (Better Auth on D1)</span>
+    <span class="hl">access.ts</span>                      <span class="cm"># requireRole, canAccessBranch, canEditReport, transition()</span>
+    routes/{reports,review,summary,admin}.ts
+  client/
+    main.tsx  router.tsx
+    pages/                         <span class="cm"># Login, Home, NewReport, ReportForm, ReportPrint,</span>
+                                   <span class="cm"># Review, SummaryMonthly, SummaryBranch, LineItems, Admin*</span>
+    components/
+    lib/{api.ts,autosave.ts,csv.ts}
+migrations/0001_init.sql
+test/api/*.test.ts                 <span class="cm"># vitest-pool-workers, real local D1</span>
+scripts/seed.ts                    <span class="cm"># writes seed.sql (hashes passwords locally)</span>
+index.html  vite.config.ts  &lt;Cloudflare config&gt;
+README.md</pre>
+</section>
+
+<!-- 09 AUTH -->
+<section class="section" id="auth">
+  <div class="num">09</div>
+  <h2>Auth options — pick one</h2>
+  <p class="muted small">Cloudflare has no email/password user-login product. Access is the Cloudflare-native gate, but it uses one-time codes or SSO, not passwords. Everything below still runs only on Cloudflare.</p>
+  <div class="grid2">
+    <div class="card"><div class="when">A · Recommended</div><h3>Better Auth on D1</h3>
+      <p class="why">Library inside the Worker; users, sessions in D1. <b>Username or email + password</b>. Admin creates accounts, sets temp password. Works for attendants without email or on shared phones.</p>
+      <p class="why">Cost: password hashing CPU → needs Workers Paid ($5/mo).</p></div>
+    <div class="card"><div class="when">B · Least code</div><h3>Cloudflare Access</h3>
+      <p class="why">Zero Trust gate in front of app. <b>Emailed one-time PIN</b> (or Google login). App reads Access JWT email, looks up role in D1. No passwords to store.</p>
+      <p class="why">Cost: every staff member needs an email inbox at login time. Free up to 50 users.</p></div>
+  </div>
+</section>
+
+<!-- 10 PHASES -->
+<section class="section" id="phases">
+  <div class="num">10</div>
+  <h2>Phases — stop for review after each</h2>
+  <div class="card"><div class="when">Phase 1 · review gate</div><h3>Schema + auth + roles</h3><p class="why">Vite + Worker scaffold, D1 migration, auth, <code>access.ts</code> middleware, <code>transition()</code> + audit, login page, role-aware layout, seed, permission test matrix passing.</p><span class="pkg">db</span><span class="pkg">auth</span><span class="pkg">api</span><span class="pkg">test</span></div>
+  <div class="card"><div class="when">Phase 2 · review gate</div><h3>Shift entry + calculations + tests</h3><p class="why"><code>shared/calc.ts</code> + Vitest (spec case, empty pump, negative liters, 1-cutoff branch, carry-over across shifts and days). Entry form, live results, autosave, validation flags, Worker recompute on save.</p><span class="pkg">shared</span><span class="pkg">ui</span><span class="pkg">test</span></div>
+  <div class="card"><div class="when">Phase 3 · review gate</div><h3>Review workflow</h3><p class="why">Submit, accounting queue, Check / Return with comment, locked view, admin edit clears check, audit history panel.</p><span class="pkg">ui</span><span class="pkg">api</span></div>
+  <div class="card"><div class="when">Phase 4 · review gate</div><h3>Reports + export</h3><p class="why">Monthly summary, branch detail, line items; filters (branch, month, date range); CSV download; printable shift report.</p><span class="pkg">ui</span><span class="pkg">api</span></div>
+  <div class="card"><div class="when">Phase 5 · review gate</div><h3>Polish + deploy</h3><p class="why">Admin screens, dark mode pass, a11y + tap-target audit, README, remote D1 + migrations, deploy Worker, optional custom domain.</p><span class="pkg">ui</span><span class="pkg">infra</span></div>
+</section>
+
+<!-- 11 DECISIONS -->
+<section class="section" id="decide">
+  <div class="num">11</div>
+  <h2>Assumptions &amp; decisions</h2>
+  <p class="muted small">Default = Agree / recommended option. Pick "Change" to write a correction. Then Export.</p>
+  <div id="decs"></div>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+    <button class="primary" id="exp">Export answers</button>
+    <button class="ghost" id="cp" hidden>Copy</button>
+  </div>
+  <textarea id="export" readonly aria-label="Exported answers"></textarea>
+</section>
+
+<!-- 12 RISKS -->
+<section class="section" id="risk">
+  <div class="num">12</div>
+  <h2>Risks</h2>
+  <table>
+    <thead><tr><th>Risk</th><th>Sev</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Collections rule wrong (in or out of expected cash) — every short/over shifts</td><td><span class="sev h">High</span></td><td>One flag in <code>calc.ts</code>; TODO surfaced in UI until client confirms</td></tr>
+      <tr><td>No DB-level RLS: one missed check in an API route leaks other branches</td><td><span class="sev h">High</span></td><td>All routes behind one middleware; branch filter in every staff query; test matrix role × action × branch</td></tr>
+      <tr><td>Password hashing exceeds Free plan CPU limit (10 ms)</td><td><span class="sev m">Med</span></td><td>Workers Paid ($5/mo), or auth option B</td></tr>
+      <tr><td>Dropped signal at pump loses half-entered report</td><td><span class="sev m">Med</span></td><td>localStorage every keystroke + debounced save + "saved" indicator</td></tr>
+      <tr><td>Two people edit same report</td><td><span class="sev m">Med</span></td><td><code>version</code> column: <code>UPDATE … WHERE version = ?</code> → warn on conflict</td></tr>
+      <tr><td>Bad migration or mistaken bulk edit</td><td><span class="sev m">Med</span></td><td>D1 Time Travel point-in-time restore; audit log per change</td></tr>
+      <tr><td>Carry-over wrong if earlier report edited later</td><td><span class="sev m">Med</span></td><td>Warn when previous ending ≠ current beginning</td></tr>
+      <tr><td><code>cf</code> CLI is newer, Vite plugin may still expect Wrangler config</td><td><span class="sev l">Low</span></td><td>Settle in Phase 1 scaffold; one CLI only</td></tr>
+      <tr><td>Client wants real .xlsx / one-click PDF</td><td><span class="sev l">Low</span></td><td>Add one lib in Phase 4 if asked; CSV + print covers v1</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>Local planning doc · not published · rev 2 · docs/plan.html</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const toC = v => { const n = Number(String(v).replace(/,/g,'')); return Number.isFinite(n) ? Math.round(n*100) : null; };
+const peso = c => (c<0?'−':'') + '₱' + (Math.abs(c)/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const liters = h => (h/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' L';
+const JUMP = 500000;
+function fuel(p,b,e,flag){
+  const B = $(b).value.trim()===''?null:toC($(b).value), E = $(e).value.trim()===''?null:toC($(e).value);
+  let L = 0; $(flag).textContent='';
+  if (B!==null && E!==null){
+    if (E < B) $(flag).textContent = '⚠ Negative liters (end < begin) — excluded';
+    else { L = E - B; if (L > JUMP) $(flag).textContent = '⚠ Unusually large jump (> 5,000 L)'; }
+  }
+  return {L, amt: Math.round(L * (toC($(p).value)||0) / 100)};
+}
+const mul = (a,b) => Math.round((toC($(a).value)||0) * (toC($(b).value)||0) / 100);
+function run(){
+  const P = fuel('pP','pB','pE','pF'), D = fuel('dP','dB','dE','dF');
+  const lub = mul('lQ','lP'), disc = mul('xL','xO');
+  const pos = toC($('pos').value)||0, ar = toC($('ar').value)||0, ex = toC($('ex').value)||0, col = toC($('col').value)||0;
+  const gross = P.amt + D.amt + lub, ded = disc + pos + ar + ex, expected = gross - ded;
+  const actual = ['1000','500','100'].reduce((s,d)=>s + (parseInt($('c'+d).value)||0)*Number(d)*100, 0) + (toC($('coin').value)||0);
+  const so = actual - expected;
+  const L = (k,v,c='') => `<div class="l ${c}"><span>${k}</span><span>${v}</span></div>`;
+  $('out').innerHTML =
+    L('Premium', liters(P.L)+' · '+peso(P.amt),'sub') + L('Diesel', liters(D.L)+' · '+peso(D.amt),'sub') +
+    L('Lubricants / other', peso(lub),'sub') + L('Gross sales', peso(gross),'b') +
+    L('Discounts', peso(disc),'sub') + L('POS / e-payments', peso(pos),'sub') + L('Accounts receivable', peso(ar),'sub') + L('Expenses', peso(ex),'sub') +
+    L('Total deductions', peso(ded),'b') + L('Expected cash', peso(expected),'b') + L('Actual cash count', peso(actual),'b') +
+    L('Collections (separate)', peso(col),'sub');
+  const el = $('so');
+  el.className = 'so ' + (so<0?'short':'over');
+  el.textContent = so<0 ? 'Short ' + peso(-so) : so>0 ? 'Over ' + peso(so) : 'Balanced ₱0.00';
+}
+document.querySelectorAll('.calc input').forEach(i=>i.addEventListener('input',run)); run();
+
+const DECS = [
+  ['a','Pump count set per fuel per branch (e.g. Premium 4, Diesel 6), not one number per branch.'],
+  ['a','Carry-over: snapshot at creation from latest earlier report of any status. Blank prior ending → blank beginning. Later edits to old report don\'t propagate (warning shown instead).'],
+  ['a','Fuel price per shift carried from previous report; first-ever report uses admin\'s default price.'],
+  ['a','"Large jump" = more than 5,000 L on one pump in one shift (admin-configurable). Warn only. Negative liters warn and are excluded.'],
+  ['a','Fuel billed at full price; discounts are a deduction (matches prototype).'],
+  ['a','Collections NOT in expected cash — TODO to confirm with client.'],
+  ['a','Accounts receivable itemized (customer + amount).'],
+  ['a','Rounding: each fuel amount rounded to centavo, half-up.'],
+  ['a','Staff edit Draft / Submitted / Returned. Accounting status-only. Staff delete own drafts; admin deletes any.'],
+  ['a','Admin creates all users. No self-signup.'],
+  ['a','Autosave: localStorage every keystroke + server save ~2s idle. Concurrent edit → version check warns.'],
+  ['a','Dark mode follows phone/OS setting; no manual toggle.'],
+  ['a','UI English only.'],
+  ['q','Login method?', ['A · Better Auth on D1, username + password (recommended)','A · Better Auth on D1, email + password','B · Cloudflare Access, emailed one-time PIN / Google']],
+  ['q','Cloudflare plan?', ['Workers Paid, $5/mo (recommended — needed for option A)','Free plan (only safe with option B)']],
+  ['q','Domain?', ['workers.dev subdomain for now','Custom domain already on Cloudflare (name it in notes)']],
+  ['q','Anything else to add or change before Phase 1?', null],
+];
+const box = $('decs');
+DECS.forEach(([type,text,opts],i)=>{
+  const n = i+1, d = document.createElement('div');
+  d.className = 'dec' + (type==='q'?' q':'');
+  if (type==='a'){
+    d.innerHTML = `<div class="t"><b>A${n}</b>${text}</div>
+      <div class="opts" role="radiogroup" aria-label="A${n}">
+        <label><input type="radio" name="d${n}" value="agree" checked> Agree</label>
+        <label><input type="radio" name="d${n}" value="change"> Change</label></div>
+      <textarea aria-label="Correction for A${n}" placeholder="What should it be?"></textarea>`;
+    d.querySelectorAll('input').forEach(r=>r.addEventListener('change',()=>d.classList.toggle('changed', r.value==='change' && r.checked)));
+  } else {
+    d.innerHTML = `<div class="t"><b>Q${n}</b>${text}</div>` +
+      (opts ? `<div class="opts" role="radiogroup" aria-label="Q${n}" style="flex-direction:column;gap:4px">${opts.map((o,j)=>`<label><input type="radio" name="d${n}" value="${j}" ${j===0?'checked':''}> ${o}</label>`).join('')}</div>` : '') +
+      `<textarea aria-label="Notes for Q${n}" placeholder="Notes (optional)"></textarea>`;
+  }
+  box.appendChild(d);
+});
+$('exp').onclick = () => {
+  const lines = ['## Plan rev 2 review answers', ''];
+  [...box.children].forEach((d,i)=>{
+    const [type,text,opts] = DECS[i], n=i+1, note = d.querySelector('textarea').value.trim();
+    const sel = d.querySelector('input:checked');
+    if (type==='a') lines.push(sel.value==='agree' ? `- A${n}: agree` : `- A${n}: CHANGE: ${note || '(no detail given)'}`);
+    else lines.push(`- Q${n} ${text}` + (opts ? ` ${opts[sel.value]}` : '') + (note ? ` | Notes: ${note}` : (opts?'':' none')));
+  });
+  const t = $('export'); t.value = lines.join('\n'); t.style.display='block'; $('cp').hidden=false; t.select();
+};
+$('cp').onclick = () => navigator.clipboard.writeText($('export').value).then(()=>{$('cp').textContent='Copied ✓'; setTimeout(()=>$('cp').textContent='Copy',1500)});
+</script>
+</body>
+</html>

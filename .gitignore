@@ -1,0 +1,8 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+*.local
+.playwright-mcp
+.claude/settings.local.json
+.impeccable

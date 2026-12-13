@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --sunken: #f2f0ea;
+  --ink: #1b1a18;
+  --muted: #6b6862;
+  --line: #e4e0d6;
+  --accent: #b4532f;       /* clay, AA with white text */
+  --accent-soft: #f6e6de;
+  --short: #b42318;
+  --short-soft: #fdecea;
+  --over: #2f6f4f;
+  --over-soft: #e6f2eb;
+  --warn: #8a5a00;
+  --warn-soft: #fbf0d9;
+  --info: #3f5f7f;
+  --info-soft: #e7eef5;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161514;
+    --surface: #1f1e1c;
+    --sunken: #2a2825;
+    --ink: #ecebe6;
+    --muted: #a19d95;
+    --line: #34322e;
+    --accent: #e07a55;
+    --accent-soft: #3a261d;
+    --short: #ff8a7a;
+    --short-soft: #3b1f1b;
+    --over: #7fd1a3;
+    --over-soft: #1c3227;
+    --warn: #f0c46a;
+    --warn-soft: #3a2f17;
+    --info: #9cc0e6;
+    --info-soft: #1d2936;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-short: var(--short);
+  --color-short-soft: var(--short-soft);
+  --color-over: var(--over);
+  --color-over-soft: var(--over-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-sans); }
+.num { font-variant-numeric: tabular-nums; }
+.overflow-x-auto { scrollbar-width: none; }
+input, select, textarea, button { font: inherit; }
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media print {
+  @page { size: A4; margin: 10mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .no-print { display: none !important; }
+}
