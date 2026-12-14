@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { liters, manilaToday, peso } from "../../shared/money.ts";
 import type { Status } from "../../shared/types.ts";
-import { Button, cx, fmtDateTime, Notice, PageTitle, Select, ShortOver, StatusBadge } from "../components/ui.tsx";
+import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
+import { Button, cx, fmtDateTime, Notice, PageTitle, Select, ShortOver, Stat, StatusBadge } from "../components/ui.tsx";
 import { api, errorMessage } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 
@@ -69,23 +70,35 @@ export function ReportsList({ review = false }: { review?: boolean }) {
 
   const Th = ({ k, label, num, sticky }: { k: SortKey; label: string; num?: boolean; sticky?: boolean }) => (
     <th scope="col" aria-sort={sort.key === k ? (sort.dir === 1 ? "ascending" : "descending") : undefined}
-      className={cx("whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted", num ? "text-right" : "text-left",
-        sticky && "sticky left-0 z-10 bg-surface")}>
+      className={cx("whitespace-nowrap bg-sunken px-2.5 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted", num ? "text-right" : "text-left",
+        sticky && "sticky left-0 z-10")}>
       <button onClick={() => setSort((s) => ({ key: k, dir: s.key === k ? (-s.dir as 1 | -1) : num || k === "report_date" || k === "updated_at" ? -1 : 1 }))}
-        className="inline-flex items-center gap-1 hover:text-ink">
-        {label}<span aria-hidden className={sort.key === k ? "text-ink" : "opacity-0"}>{sort.dir === 1 ? "↑" : "↓"}</span>
+        className="inline-flex cursor-pointer items-center gap-1 uppercase hover:text-ink">
+        {label}{(() => { const Icon = sort.key === k && sort.dir === 1 ? ArrowUp : ArrowDown; return <Icon aria-hidden size={12} weight="bold" className={sort.key === k ? "text-ink" : "opacity-0"} />; })()}
       </button>
     </th>
   );
 
   return (
     <>
-      <PageTitle action={canCreate && !review && <Link to="/new"><Button variant="primary">+ New shift report</Button></Link>}>
+      <PageTitle sub={review ? "Submitted reports waiting for accounting." : "Every branch and shift, newest first."}
+        action={canCreate && !review && <Link to="/new"><Button variant="primary"><Plus aria-hidden size={18} weight="bold" />New shift report</Button></Link>}>
         {review ? "Review queue" : "Shift reports"}
       </PageTitle>
 
+      {/* KPI strip: same totals as the table footer */}
+      {!!rows?.length && (
+        <section aria-label="Totals for these filters" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label="Shifts" value={rows.length} sub={`${rows.filter((r) => r.status === "checked").length} checked`} />
+          <Stat label="Gross sales" value={peso(total("gross"))} sub={`${liters(total("total_liters"))} L`} />
+          <Stat label="Cash counted" value={peso(total("actual_cash"))} sub={`of ${peso(total("expected_cash"))} expected`} />
+          <Stat label="Net short / over" value={<ShortOver value={total("short_over")} label={false} />}
+            sub={total("short_over") < 0 ? "Short overall" : total("short_over") > 0 ? "Over overall" : "Balanced"} />
+        </section>
+      )}
+
       {/* Filters */}
-      <section aria-label="Filters" className="mb-4 rounded-2xl border border-line bg-surface p-3 sm:p-4">
+      <section aria-label="Filters" className="mb-4 rounded-xl border border-line bg-surface p-3 shadow-xs sm:p-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Filter label="From">
             <input type="date" value={f.from} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} className={inputCls} />
@@ -122,13 +135,13 @@ export function ReportsList({ review = false }: { review?: boolean }) {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {presets().map((p) => (
             <button key={p.label} onClick={() => set({ from: p.from, to: p.to })} aria-pressed={f.from === p.from && f.to === p.to}
-              className={cx("min-h-9 rounded-full border px-3 text-sm",
-                f.from === p.from && f.to === p.to ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink")}>
+              className={cx("min-h-10 cursor-pointer rounded-lg border px-3 text-sm font-medium transition-colors duration-200",
+                f.from === p.from && f.to === p.to ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-sunken hover:text-ink")}>
               {p.label}
             </button>
           ))}
           {active.length > 0 && (
-            <button onClick={() => setParams(review ? { status: "" } : {}, { replace: true })} className="ml-auto min-h-9 px-2 text-sm font-medium text-accent">
+            <button onClick={() => setParams(review ? { status: "" } : {}, { replace: true })} className="ml-auto min-h-10 cursor-pointer rounded-lg px-2 text-sm font-medium text-accent hover:underline">
               Clear filters
             </button>
           )}
@@ -138,7 +151,7 @@ export function ReportsList({ review = false }: { review?: boolean }) {
       {error && <Notice tone="short">{error}</Notice>}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-xs">
         <table className="num w-full min-w-[60rem] border-collapse text-sm">
           <caption className="sr-only">Shift reports</caption>
           <thead className="border-b border-line">
@@ -163,35 +176,35 @@ export function ReportsList({ review = false }: { review?: boolean }) {
               </td></tr>
             )}
             {sorted?.map((r) => (
-              <tr key={r.id} onClick={() => navigate(`/reports/${r.id}`)} className="group cursor-pointer hover:bg-sunken">
-                <td className="sticky left-0 z-10 whitespace-nowrap bg-surface px-3 py-2.5 group-hover:bg-sunken">
-                  <Link to={`/reports/${r.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-accent">
+              <tr key={r.id} onClick={() => navigate(`/reports/${r.id}`)} className="group cursor-pointer transition-colors duration-150 hover:bg-sunken">
+                <td className="sticky left-0 z-10 whitespace-nowrap bg-surface px-2.5 py-3 group-hover:bg-sunken">
+                  <Link to={`/reports/${r.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-accent hover:underline">
                     {new Date(r.report_date + "T00:00:00").toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}
                   </Link>
                   <span className="text-muted"> · {r.shift_no === 1 ? "1st" : "2nd"}</span>
                 </td>
-                <td className="whitespace-nowrap px-3 py-2.5">{r.branch_name}</td>
-                <td className="px-3 py-2.5"><StatusBadge status={r.status} /></td>
-                <td className="px-3 py-2.5 text-right">{liters(r.total_liters)}</td>
-                <td className="px-3 py-2.5 text-right">{peso(r.gross)}</td>
-                <td className="px-3 py-2.5 text-right">{peso(r.deductions)}</td>
-                <td className="px-3 py-2.5 text-right">{peso(r.expected_cash)}</td>
-                <td className="px-3 py-2.5 text-right">{peso(r.actual_cash)}</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right"><ShortOver value={r.short_over} /></td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">{fmtDateTime(r.updated_at)}</td>
+                <td className="whitespace-nowrap px-2.5 py-3">{r.branch_name}</td>
+                <td className="px-2.5 py-3"><StatusBadge status={r.status} /></td>
+                <td className="px-2.5 py-3 text-right">{liters(r.total_liters)}</td>
+                <td className="px-2.5 py-3 text-right">{peso(r.gross)}</td>
+                <td className="px-2.5 py-3 text-right">{peso(r.deductions)}</td>
+                <td className="px-2.5 py-3 text-right">{peso(r.expected_cash)}</td>
+                <td className="px-2.5 py-3 text-right">{peso(r.actual_cash)}</td>
+                <td className="whitespace-nowrap px-2.5 py-3 text-right"><ShortOver value={r.short_over} /></td>
+                <td className="whitespace-nowrap px-2.5 py-3 text-right text-muted">{fmtDateTime(r.updated_at)}</td>
               </tr>
             ))}
           </tbody>
           {!!sorted?.length && (
-            <tfoot className="border-t-2 border-line font-semibold">
+            <tfoot className="border-t border-line bg-sunken font-semibold">
               <tr>
-                <td className="sticky left-0 z-10 bg-surface px-3 py-2.5" colSpan={3}>Total · {sorted.length} shift{sorted.length === 1 ? "" : "s"}</td>
-                <td className="px-3 py-2.5 text-right">{liters(total("total_liters"))}</td>
-                <td className="px-3 py-2.5 text-right">{peso(total("gross"))}</td>
-                <td className="px-3 py-2.5 text-right">{peso(total("deductions"))}</td>
-                <td className="px-3 py-2.5 text-right">{peso(total("expected_cash"))}</td>
-                <td className="px-3 py-2.5 text-right">{peso(total("actual_cash"))}</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right"><ShortOver value={total("short_over")} /></td>
+                <td className="sticky left-0 z-10 bg-sunken px-2.5 py-3" colSpan={3}>Total · {sorted.length} shift{sorted.length === 1 ? "" : "s"}</td>
+                <td className="px-2.5 py-3 text-right">{liters(total("total_liters"))}</td>
+                <td className="px-2.5 py-3 text-right">{peso(total("gross"))}</td>
+                <td className="px-2.5 py-3 text-right">{peso(total("deductions"))}</td>
+                <td className="px-2.5 py-3 text-right">{peso(total("expected_cash"))}</td>
+                <td className="px-2.5 py-3 text-right">{peso(total("actual_cash"))}</td>
+                <td className="whitespace-nowrap px-2.5 py-3 text-right"><ShortOver value={total("short_over")} /></td>
                 <td />
               </tr>
             </tfoot>
@@ -203,12 +216,12 @@ export function ReportsList({ review = false }: { review?: boolean }) {
   );
 }
 
-const inputCls = "min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink focus:border-accent focus:outline-none";
+const inputCls = "min-h-12 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink shadow-xs focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15";
 
 function Filter({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block text-xs font-medium text-muted">{label}</span>
+      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">{label}</span>
       {children}
     </label>
   );

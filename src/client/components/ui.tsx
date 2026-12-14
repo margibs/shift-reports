@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { CheckCircle, Info, WarningCircle, XCircle } from "@phosphor-icons/react";
 import { peso } from "../../shared/money.ts";
 import type { Status } from "../../shared/types.ts";
 
@@ -10,10 +11,10 @@ export function Button({ variant = "secondary", size = "md", className, ...p }: 
     <button
       {...p}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition-[background-color,filter,color] duration-200 disabled:cursor-not-allowed disabled:opacity-50",
         size === "md" ? "min-h-12 px-5 text-base" : "min-h-10 px-3 text-sm",
-        variant === "primary" && "bg-accent text-white hover:brightness-95 dark:text-[#1b1a18]",
-        variant === "secondary" && "border border-line bg-surface text-ink hover:bg-sunken",
+        variant === "primary" && "bg-cta text-on-cta shadow-sm hover:brightness-110",
+        variant === "secondary" && "border border-line bg-surface text-ink shadow-xs hover:bg-sunken",
         variant === "ghost" && "text-muted hover:bg-sunken hover:text-ink",
         variant === "danger" && "border border-short/40 bg-surface text-short hover:bg-short-soft",
         className,
@@ -23,7 +24,7 @@ export function Button({ variant = "secondary", size = "md", className, ...p }: 
 }
 
 const fieldBase =
-  "min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none disabled:bg-sunken disabled:text-ink/80";
+  "min-h-12 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink shadow-xs transition-colors placeholder:text-muted/70 hover:border-muted/50 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 disabled:bg-sunken disabled:text-ink/80 disabled:shadow-none";
 
 export function Input({ className, invalid, ...p }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return <input {...p} aria-invalid={invalid || undefined} className={cx(fieldBase, invalid && "border-short bg-short-soft", className)} />;
@@ -41,7 +42,7 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
 export function Field({ label, children, hint, className }: { label: string; children: ReactNode; hint?: string; className?: string }) {
   return (
     <label className={cx("block", className)}>
-      <span className="mb-1 block text-sm font-medium text-muted">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
@@ -49,18 +50,21 @@ export function Field({ label, children, hint, className }: { label: string; chi
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl border border-line bg-surface p-4 sm:p-5", className)}>{children}</div>;
+  return <div className={cx("rounded-xl border border-line bg-surface p-4 shadow-xs sm:p-5", className)}>{children}</div>;
 }
 
 const statusStyle: Record<Status, string> = {
-  draft: "bg-sunken text-muted",
-  submitted: "bg-info-soft text-info",
-  returned: "bg-warn-soft text-warn",
-  checked: "bg-over-soft text-over",
+  draft: "border-line bg-sunken text-muted",
+  submitted: "border-info/20 bg-info-soft text-info",
+  returned: "border-warn/25 bg-warn-soft text-warn",
+  checked: "border-over/20 bg-over-soft text-over",
 };
-const statusLabel: Record<Status, string> = { draft: "Draft", submitted: "Submitted", returned: "Returned", checked: "Checked ✓" };
+const statusLabel: Record<Status, string> = { draft: "Draft", submitted: "Submitted", returned: "Returned", checked: "Checked" };
 export const StatusBadge = ({ status }: { status: Status }) => (
-  <span className={cx("inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", statusStyle[status])}>{statusLabel[status]}</span>
+  <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold", statusStyle[status])}>
+    {status === "checked" ? <CheckCircle aria-hidden size={14} weight="fill" /> : <span aria-hidden className="size-1.5 rounded-full bg-current" />}
+    {statusLabel[status]}
+  </span>
 );
 
 /** Short/Over: negative = Short (red), positive = Over (green). */
@@ -71,15 +75,35 @@ export function ShortOver({ value, className, label = true }: { value: number; c
 }
 
 export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "short"; children: ReactNode }) {
-  const t = { info: "bg-info-soft text-info", warn: "bg-warn-soft text-warn", short: "bg-short-soft text-short" }[tone];
-  return <div role={tone === "short" ? "alert" : undefined} className={cx("rounded-xl px-4 py-3 text-sm", t)}>{children}</div>;
+  const t = { info: "border-info/15 bg-info-soft text-info", warn: "border-warn/20 bg-warn-soft text-warn", short: "border-short/20 bg-short-soft text-short" }[tone];
+  const Icon = { info: Info, warn: WarningCircle, short: XCircle }[tone];
+  return (
+    <div role={tone === "short" ? "alert" : undefined} className={cx("flex gap-2.5 rounded-lg border px-3.5 py-3 text-sm", t)}>
+      <Icon aria-hidden size={18} weight="fill" className="mt-px shrink-0" />
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
 }
 
-export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+export function PageTitle({ children, action, sub }: { children: ReactNode; action?: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-bold tracking-tight">{children}</h1>
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{children}</h1>
+        {sub && <p className="mt-0.5 text-muted">{sub}</p>}
+      </div>
       {action}
+    </div>
+  );
+}
+
+/** One KPI tile: small caps label, large tabular figure, optional supporting line. */
+export function Stat({ label, value, sub, className }: { label: string; value: ReactNode; sub?: ReactNode; className?: string }) {
+  return (
+    <div className={cx("rounded-xl border border-line bg-surface px-4 py-3.5 shadow-xs", className)}>
+      <div className="text-xs font-semibold uppercase tracking-wider text-muted">{label}</div>
+      <div className="num mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{value}</div>
+      {sub && <div className="num mt-0.5 text-sm text-muted">{sub}</div>}
     </div>
   );
 }

@@ -15,6 +15,8 @@
     "db:reset": "rm -rf .wrangler/state && npm run db:migrate && npm run db:seed"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@phosphor-icons/react": "2.1.10",
     "better-auth": "^1.7.29",
     "hono": "^4.13.23",
     "react": "^19.3.1",

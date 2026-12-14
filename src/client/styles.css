@@ -1,42 +1,58 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans/700.css";
 
+/* Palette: UI UX Pro Max "Banking/Traditional Finance" (trust navy + premium gold).
+   Type: UI UX Pro Max "Financial Trust" pairing (IBM Plex Sans). */
 :root {
-  --bg: #faf9f5;
+  --bg: #f8fafc;
   --surface: #ffffff;
-  --sunken: #f2f0ea;
-  --ink: #1b1a18;
-  --muted: #6b6862;
-  --line: #e4e0d6;
-  --accent: #b4532f;       /* clay, AA with white text */
-  --accent-soft: #f6e6de;
-  --short: #b42318;
-  --short-soft: #fdecea;
-  --over: #2f6f4f;
-  --over-soft: #e6f2eb;
-  --warn: #8a5a00;
-  --warn-soft: #fbf0d9;
-  --info: #3f5f7f;
-  --info-soft: #e7eef5;
+  --sunken: #eef2f7;
+  --ink: #0f172a;
+  --muted: #475569;
+  --line: #e2e8f0;
+  --accent: #1e3a8a;       /* links, focus, selection */
+  --accent-soft: #e8eefb;
+  --cta: #a16207;          /* the one main action per screen */
+  --on-cta: #ffffff;
+  --brand: #0f172a;        /* sidebar and top bar */
+  --on-brand: #f8fafc;
+  --brand-muted: #94a3b8;
+  --short: #b91c1c;
+  --short-soft: #fef2f2;
+  --over: #047857;
+  --over-soft: #ecfdf5;
+  --warn: #92400e;
+  --warn-soft: #fffbeb;
+  --info: #1e3a8a;
+  --info-soft: #eff4ff;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #161514;
-    --surface: #1f1e1c;
-    --sunken: #2a2825;
-    --ink: #ecebe6;
-    --muted: #a19d95;
-    --line: #34322e;
-    --accent: #e07a55;
-    --accent-soft: #3a261d;
-    --short: #ff8a7a;
-    --short-soft: #3b1f1b;
-    --over: #7fd1a3;
-    --over-soft: #1c3227;
-    --warn: #f0c46a;
-    --warn-soft: #3a2f17;
-    --info: #9cc0e6;
-    --info-soft: #1d2936;
+    --bg: #0f172a;
+    --surface: #111c33;
+    --sunken: #1e293b;
+    --ink: #f8fafc;
+    --muted: #cbd5e1;
+    --line: #334155;
+    --accent: #a5bdf5;
+    --accent-soft: #1c2b52;
+    --cta: #ca8a04;
+    --on-cta: #0f172a;
+    --brand: #020617;
+    --on-brand: #f8fafc;
+    --brand-muted: #94a3b8;
+    --short: #fca5a5;
+    --short-soft: #3b1219;
+    --over: #6ee7b7;
+    --over-soft: #062a20;
+    --warn: #fcd34d;
+    --warn-soft: #33240a;
+    --info: #a5bdf5;
+    --info-soft: #172554;
     color-scheme: dark;
   }
 }
@@ -58,7 +74,12 @@
   --color-warn-soft: var(--warn-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-cta: var(--cta);
+  --color-on-cta: var(--on-cta);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-brand-muted: var(--brand-muted);
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
@@ -69,6 +90,7 @@ input, select, textarea, button { font: inherit; }
 details > summary { list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
 
 @media print {
   @page { size: A4; margin: 10mm; }

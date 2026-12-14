@@ -1,3 +1,4 @@
+import { Plus } from "@phosphor-icons/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { isValidDecimal } from "../../shared/money.ts";
@@ -16,10 +17,10 @@ export function Admin() {
   return (
     <>
       <PageTitle>Admin</PageTitle>
-      <div className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1" role="tablist">
+      <div className="mb-4 flex gap-1 overflow-x-auto rounded-lg border border-line bg-sunken p-1" role="tablist">
         {[["branches", "Branches & pumps"], ["users", "Users"], ["settings", "Expense categories & settings"]].map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setParams({ tab: k }, { replace: true })}
-            className={cx("min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 text-sm font-medium", tab === k ? "bg-ink text-bg" : "text-muted hover:bg-sunken")}>
+            className={cx("min-h-10 flex-1 cursor-pointer whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors duration-200", tab === k ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
             {label}
           </button>
         ))}
@@ -58,7 +59,7 @@ function Branches() {
   return (
     <div className="space-y-3">
       {error && <Notice tone="short">{error}</Notice>}
-      {!editing && <Button variant="primary" onClick={() => setEditing(blank)}>+ Add branch</Button>}
+      {!editing && <Button variant="primary" onClick={() => setEditing(blank)}><Plus aria-hidden size={16} weight="bold" />Add branch</Button>}
       {editing && (
         <Card>
           <form onSubmit={save} className="space-y-4">
@@ -76,7 +77,7 @@ function Branches() {
               <h3 className="mb-2 font-medium">Fuels &amp; pumps</h3>
               <div className="space-y-2">
                 {editing.fuels.map((f, i) => (
-                  <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_7rem_8rem_auto_auto] sm:items-end">
+                  <div key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_7rem_8rem_auto_auto] sm:items-end">
                     <Field label="Fuel" className="col-span-2 sm:col-span-1"><Input value={f.name} onChange={(e) => setFuel(i, { name: e.target.value })} required /></Field>
                     <Field label="Pumps"><NumInput inputMode="numeric" value={String(f.pumpCount)} onChange={(e) => setFuel(i, { pumpCount: Number(e.target.value.replace(/\D/g, "")) || 1 })} /></Field>
                     <Field label="Default ₱/L"><NumInput value={f.defaultPrice} invalid={!isValidDecimal(f.defaultPrice)} onChange={(e) => setFuel(i, { defaultPrice: e.target.value })} /></Field>
@@ -85,7 +86,7 @@ function Branches() {
                   </div>
                 ))}
               </div>
-              <Button type="button" size="sm" className="mt-2" onClick={() => setEditing({ ...editing, fuels: [...editing.fuels, { name: "", pumpCount: 6, defaultPrice: "0.00", active: true }] })}>+ Add fuel</Button>
+              <Button type="button" size="sm" className="mt-2" onClick={() => setEditing({ ...editing, fuels: [...editing.fuels, { name: "", pumpCount: 6, defaultPrice: "0.00", active: true }] })}><Plus aria-hidden size={16} weight="bold" />Add fuel</Button>
               <p className="mt-2 text-sm text-muted">Changes apply to new reports. Existing reports keep their own pumps and prices.</p>
             </div>
             <div className="flex gap-2"><Button variant="primary">Save branch</Button><Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button></div>
@@ -135,7 +136,7 @@ function Users() {
     <div className="space-y-3">
       {error && <Notice tone="short">{error}</Notice>}
       {saved && <Notice>{saved}</Notice>}
-      {!editing && <Button variant="primary" onClick={() => { setSaved(""); setEditing({ id: "", name: "", username: "", role: "staff", active: true, branchIds: [], password: "", isNew: true }); }}>+ Add user</Button>}
+      {!editing && <Button variant="primary" onClick={() => { setSaved(""); setEditing({ id: "", name: "", username: "", role: "staff", active: true, branchIds: [], password: "", isNew: true }); }}><Plus aria-hidden size={16} weight="bold" />Add user</Button>}
       {editing && (
         <Card>
           <form onSubmit={save} className="space-y-4">
@@ -158,7 +159,7 @@ function Users() {
                 <legend className="mb-2 text-sm font-medium text-muted">Branches this person can report for</legend>
                 <div className="flex flex-wrap gap-2">
                   {boot.branches.map((b) => (
-                    <label key={b.id} className={cx("flex min-h-12 items-center gap-2 rounded-xl border px-3", editing.branchIds.includes(b.id) ? "border-accent bg-accent-soft" : "border-line")}>
+                    <label key={b.id} className={cx("flex min-h-12 items-center gap-2 rounded-lg border px-3", editing.branchIds.includes(b.id) ? "border-accent bg-accent-soft" : "border-line")}>
                       <input type="checkbox" className="size-5" checked={editing.branchIds.includes(b.id)} onChange={() => toggleBranch(b.id)} /> {b.name}
                     </label>
                   ))}
@@ -169,9 +170,9 @@ function Users() {
           </form>
         </Card>
       )}
-      <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-xs">
         <table className="w-full min-w-[32rem] text-sm">
-          <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Name</th><th className="px-3 py-2">Username</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Branches</th><th /></tr></thead>
+          <thead className="border-b border-line bg-sunken text-left text-xs font-semibold uppercase tracking-wider text-muted"><tr><th className="px-3 py-2">Name</th><th className="px-3 py-2">Username</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Branches</th><th /></tr></thead>
           <tbody className="divide-y divide-line">
             {list?.map((u) => (
               <tr key={u.id} className={u.active ? "" : "text-muted"}>

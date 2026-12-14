@@ -34,7 +34,7 @@ export function NewReport() {
 
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle>New shift report</PageTitle>
+      <PageTitle sub="Pick the branch, date and cutoff.">New shift report</PageTitle>
       <Card>
         <form onSubmit={submit} className="space-y-5">
           {error && <Notice tone="short">{error}</Notice>}
@@ -51,8 +51,8 @@ export function NewReport() {
             <div className="grid grid-cols-2 gap-2">
               {Array.from({ length: branch?.shiftsPerDay ?? 1 }, (_, i) => i + 1).map((s) => (
                 <button type="button" key={s} onClick={() => setShift(s)} aria-pressed={shift === s}
-                  className={cx("min-h-14 rounded-xl border text-base font-semibold",
-                    shift === s ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink")}>
+                  className={cx("min-h-14 cursor-pointer rounded-lg border text-base font-semibold transition-colors duration-200",
+                    shift === s ? "border-accent bg-accent-soft text-accent ring-1 ring-accent" : "border-line bg-surface text-ink hover:bg-sunken")}>
                   {s === 1 ? "1st" : "2nd"} shift cutoff
                 </button>
               ))}
