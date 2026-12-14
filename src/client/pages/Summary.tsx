@@ -65,16 +65,16 @@ export function Summary() {
     }
   }
 
-  const th = "px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted";
+  const th = "bg-sunken px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-muted";
   const td = "px-3 py-2.5";
   return (
     <>
       <PageTitle action={<Button onClick={exportCsv} disabled={!rows?.length}>Export CSV</Button>}>Summary</PageTitle>
 
-      <div className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1" role="tablist">
+      <div className="mb-4 flex gap-1 overflow-x-auto rounded-lg border border-line bg-sunken p-1" role="tablist">
         {([["monthly", "All branches"], ["branch", "One branch, by shift"], ["items", "Line items to check"]] as [Tab, string][]).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => set({ tab: k })}
-            className={cx("min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 text-sm font-medium", tab === k ? "bg-ink text-bg" : "text-muted hover:bg-sunken")}>
+            className={cx("min-h-10 flex-1 cursor-pointer whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors duration-200", tab === k ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
             {label}
           </button>
         ))}
@@ -105,7 +105,7 @@ export function Summary() {
       {error && <Notice tone="short">{error}</Notice>}
       {!rows && !error && <p className="text-muted">Loading…</p>}
       {rows && (
-        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-xs">
           <table className="num w-full min-w-[36rem] border-collapse text-sm">
             {tab === "monthly" && (() => { const r = rows as MonthlyRow[]; return (<>
               <thead className="border-b border-line"><tr><th className={th}>Branch</th><th className={`${th} text-right`}>Shifts</th><th className={`${th} text-right`}>Liters</th><th className={`${th} text-right`}>Gross sales</th><th className={`${th} text-right`}>Short / Over</th><th className={`${th} text-right`}>Checked</th></tr></thead>
@@ -119,7 +119,7 @@ export function Summary() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="border-t-2 border-line font-semibold"><tr><td className={td}>Total</td><td className={`${td} text-right`}>{sum(r, (x) => x.shifts)}</td><td className={`${td} text-right`}>{liters(sum(r, (x) => x.total_liters))}</td><td className={`${td} text-right`}>{peso(sum(r, (x) => x.gross))}</td><td className={`${td} text-right`}><ShortOver value={sum(r, (x) => x.short_over)} /></td><td className={td} /></tr></tfoot>
+              <tfoot className="border-t border-line bg-sunken font-semibold"><tr><td className={td}>Total</td><td className={`${td} text-right`}>{sum(r, (x) => x.shifts)}</td><td className={`${td} text-right`}>{liters(sum(r, (x) => x.total_liters))}</td><td className={`${td} text-right`}>{peso(sum(r, (x) => x.gross))}</td><td className={`${td} text-right`}><ShortOver value={sum(r, (x) => x.short_over)} /></td><td className={td} /></tr></tfoot>
             </>); })()}
 
             {tab === "branch" && (() => { const r = rows as BranchRow[]; return (<>
@@ -132,11 +132,11 @@ export function Summary() {
                     <td className={`${td} text-right`}>{liters(x.total_liters)}</td><td className={`${td} text-right`}>{peso(x.gross)}</td>
                     <td className={`${td} text-right`}>{peso(x.deductions)}</td><td className={`${td} text-right`}>{peso(x.actual_cash)}</td>
                     <td className={`${td} text-right`}><ShortOver value={x.short_over} /></td>
-                    <td className={`${td} text-right`}>{x.status === "checked" ? <span className="font-bold text-over">✓</span> : <StatusBadge status={x.status} />}</td>
+                    <td className={`${td} text-right`}>{x.status === "checked" ? <StatusBadge status="checked" /> : <StatusBadge status={x.status} />}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="border-t-2 border-line font-semibold"><tr><td className={td} colSpan={2}>Total ({r.length} shifts)</td><td className={`${td} text-right`}>{liters(sum(r, (x) => x.total_liters))}</td><td className={`${td} text-right`}>{peso(sum(r, (x) => x.gross))}</td><td className={`${td} text-right`}>{peso(sum(r, (x) => x.deductions))}</td><td className={`${td} text-right`}>{peso(sum(r, (x) => x.actual_cash))}</td><td className={`${td} text-right`}><ShortOver value={sum(r, (x) => x.short_over)} /></td><td className={td} /></tr></tfoot>
+              <tfoot className="border-t border-line bg-sunken font-semibold"><tr><td className={td} colSpan={2}>Total ({r.length} shifts)</td><td className={`${td} text-right`}>{liters(sum(r, (x) => x.total_liters))}</td><td className={`${td} text-right`}>{peso(sum(r, (x) => x.gross))}</td><td className={`${td} text-right`}>{peso(sum(r, (x) => x.deductions))}</td><td className={`${td} text-right`}>{peso(sum(r, (x) => x.actual_cash))}</td><td className={`${td} text-right`}><ShortOver value={sum(r, (x) => x.short_over)} /></td><td className={td} /></tr></tfoot>
             </>); })()}
 
             {tab === "items" && (() => { const r = rows as ItemRow[]; return (<>

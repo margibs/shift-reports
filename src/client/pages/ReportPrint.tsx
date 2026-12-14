@@ -32,8 +32,8 @@ export function ReportPrint() {
   return (
     <div className="mx-auto max-w-[190mm] bg-white p-4 text-[11px] leading-tight text-black print:p-0">
       <div className="no-print mb-4 flex gap-3 text-sm">
-        <Link to={`/reports/${id}`} className="text-[#b4532f]">← Back</Link>
-        <button onClick={() => print()} className="rounded-lg bg-[#b4532f] px-4 py-2 font-semibold text-white">Print / Save PDF</button>
+        <Link to={`/reports/${id}`} className="text-[#1e3a8a]">← Back</Link>
+        <button onClick={() => print()} className="rounded-lg bg-[#1e3a8a] px-4 py-2 font-semibold text-white">Print / Save PDF</button>
       </div>
 
       <header className="mb-2 flex items-end justify-between border-b-2 border-black pb-1">

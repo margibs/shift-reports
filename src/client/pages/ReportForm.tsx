@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { computeTotals, type Totals } from "../../shared/calc.ts";
 import { isValidDecimal, liters, mulHundredths, peso, toHundredths } from "../../shared/money.ts";
 import { DENOMINATIONS, POS_TYPES, type ReportBody, type Status } from "../../shared/types.ts";
+import { ArrowLeft, CaretRight, Check, CloudCheck, CloudSlash, Plus, Printer, Trash, Warning } from "@phosphor-icons/react";
 import { Button, Card, cx, fmtDate, fmtDateTime, Input, Notice, NumInput, Select, ShortOver, StatusBadge } from "../components/ui.tsx";
 import { api, ApiError, errorMessage } from "../lib/api.ts";
 import { useAutosave, type SaveState } from "../lib/autosave.ts";
@@ -78,7 +79,7 @@ export function ReportForm() {
       {data.status === "returned" ? "Resubmit" : "Submit for checking"}
     </Button>
   ) : data.can.check ? (
-    <Button variant="primary" disabled={busy} onClick={() => transition("checked")}>Mark checked ✓</Button>
+    <Button variant="primary" disabled={busy} onClick={() => transition("checked")}><Check aria-hidden size={18} weight="bold" />Mark checked</Button>
   ) : null;
 
   return (
@@ -87,14 +88,13 @@ export function ReportForm() {
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <Link to="/" className="no-print text-sm text-accent">← All reports</Link>
-            <h1 className="text-2xl font-bold tracking-tight">{data.branch_name}</h1>
-            <p className="text-muted">{fmtDate(data.report_date)} · {data.shift_no === 1 ? "1st" : "2nd"} shift cutoff</p>
+            <Link to="/" className="no-print inline-flex min-h-8 items-center gap-1.5 text-sm font-medium text-accent hover:underline"><ArrowLeft aria-hidden size={16} />All reports</Link>
+            <h1 className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{data.branch_name} <StatusBadge status={data.status} /></h1>
+            <p className="mt-0.5 text-muted">{fmtDate(data.report_date)} · {data.shift_no === 1 ? "1st" : "2nd"} shift cutoff</p>
           </div>
-          <div className="flex items-center gap-2">
-            <StatusBadge status={data.status} />
-            <Link to={`/reports/${id}/print`} className="no-print text-sm font-medium text-accent">Print</Link>
-          </div>
+          <Link to={`/reports/${id}/print`} className="no-print inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold shadow-xs hover:bg-sunken">
+            <Printer aria-hidden size={18} />Print
+          </Link>
         </div>
 
         {params.get("existing") && <Notice>A report for this branch, date and shift already exists, so it was opened.</Notice>}
@@ -117,19 +117,19 @@ export function ReportForm() {
               const r = totals.fuels[fi];
               const setFuel = (nf: typeof f) => set("fuels", body.fuels.map((x, i) => (i === fi ? nf : x)));
               return (
-                <div key={f.name} className="rounded-xl border border-line p-3">
+                <div key={f.name} className="border-t border-line pt-3 first:border-t-0 first:pt-0 sm:rounded-lg sm:border sm:bg-bg/60 sm:p-4 sm:first:border-t sm:first:pt-4">
                   <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
                     <h3 className="text-lg font-semibold">{f.name}</h3>
-                    <label className="flex items-center gap-2 whitespace-nowrap text-sm text-muted">
+                    <label className="flex items-center gap-2 whitespace-nowrap text-sm font-medium text-muted">
                       Price ₱/L
                       <NumInput className="w-28" value={f.price} invalid={!isValidDecimal(f.price)} onChange={(e) => setFuel({ ...f, price: e.target.value })} aria-label={`${f.name} price per liter`} />
                     </label>
                   </div>
-                  <div className="grid grid-cols-[2rem_1fr_1fr_4.75rem] items-center gap-x-2 gap-y-1.5 text-sm">
-                    <span className="text-xs text-muted">Pump</span>
-                    <span className="text-xs text-muted">Beginning</span>
-                    <span className="text-xs text-muted">Ending</span>
-                    <span className="text-right text-xs text-muted">Liters</span>
+                  <div className="grid grid-cols-[1.25rem_1fr_1fr_4.5rem] items-center gap-x-1.5 gap-y-1.5 text-sm sm:grid-cols-[2rem_1fr_1fr_4.75rem] sm:gap-x-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted">#</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted">Beginning</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted">Ending</span>
+                    <span className="text-right text-xs font-semibold uppercase tracking-wider text-muted">Liters</span>
                     {f.pumps.map((p, pi) => {
                       const pr = r.pumps[pi];
                       const setPump = (np: typeof p) => setFuel({ ...f, pumps: f.pumps.map((x, i) => (i === pi ? np : x)) });
@@ -196,7 +196,7 @@ export function ReportForm() {
 
           <Section title="Notes">
             <textarea value={body.notes} onChange={(e) => set("notes", e.target.value)} rows={3} maxLength={5000}
-              className="w-full rounded-xl border border-line bg-surface p-3 text-base focus:border-accent focus:outline-none disabled:bg-sunken"
+              className="w-full rounded-lg border border-line bg-surface p-3 text-base shadow-xs focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 disabled:bg-sunken"
               placeholder="Anything accounting should know about this shift" aria-label="Notes" />
           </Section>
         </fieldset>
@@ -206,7 +206,7 @@ export function ReportForm() {
 
       {/* Results: side panel on desktop, inline + sticky bar on phones */}
       <aside className="mt-4 lg:mt-0">
-        <div className="space-y-4 lg:sticky lg:top-28">
+        <div className="space-y-4 lg:sticky lg:top-8">
           <Results t={totals} />
         {/* Review actions */}
           <Card className="no-print space-y-3">
@@ -222,7 +222,7 @@ export function ReportForm() {
             {returning && (
               <div className="space-y-2">
                 <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} autoFocus
-                  className="w-full rounded-xl border border-line bg-surface p-3 text-base" placeholder="What needs fixing?" aria-label="Return comment" />
+                  className="w-full rounded-lg border border-line bg-surface p-3 text-base shadow-xs focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15" placeholder="What needs fixing?" aria-label="Return comment" />
                 <div className="flex gap-2">
                   <Button variant="danger" disabled={busy || !comment.trim()} onClick={() => transition("returned")}>Return with comment</Button>
                   <Button variant="ghost" onClick={() => setReturning(false)}>Cancel</Button>
@@ -230,6 +230,7 @@ export function ReportForm() {
               </div>
             )}
             {!primary && !data.can.ret && !data.can.uncheck && <p className="text-sm text-muted">No actions available for you on this report.</p>}
+            <div className="hidden border-t border-line pt-3 lg:block"><SaveIndicator state={editable ? state : null} /></div>
           </Card>
         </div>
       </aside>
@@ -243,21 +244,20 @@ export function ReportForm() {
           {primary}
         </div>
       </div>
-      <div className="no-print hidden lg:fixed lg:bottom-4 lg:left-4 lg:block"><SaveIndicator state={editable ? state : null} pill /></div>
     </div>
   );
 }
 
 function Section({ title, total, sub, note, children }: { title: string; total?: string; sub?: string; note?: string; children: ReactNode }) {
   return (
-    <details open className="group rounded-2xl border border-line bg-surface">
-      <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-3">
-        <span aria-hidden className="text-muted transition-transform group-open:rotate-90">▸</span>
+    <details open className="group rounded-xl border border-line bg-surface shadow-xs">
+      <summary className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-3 py-3 sm:px-4 transition-colors duration-150 hover:bg-sunken/60">
+        <CaretRight aria-hidden size={16} weight="bold" className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-90" />
         <span className="flex-1 font-semibold">{title}</span>
         {sub && <span className="num text-sm text-muted">{sub}</span>}
         {total && <span className="num font-semibold">{total}</span>}
       </summary>
-      <div className="space-y-3 px-4 pb-4">
+      <div className="space-y-3 px-3 pb-4 sm:px-4">
         {note && <p className="text-sm text-muted">{note}</p>}
         {children}
       </div>
@@ -271,12 +271,12 @@ function PumpRow({ n, fuel, begin, end, result, onBegin, onEnd }: {
 }) {
   return (
     <>
-      <span className="text-center font-semibold text-muted">{n}</span>
-      <NumInput value={begin} invalid={!isValidDecimal(begin)} onChange={(e) => onBegin(e.target.value)} aria-label={`${fuel} pump ${n} beginning reading`} />
-      <NumInput value={end} invalid={!isValidDecimal(end) || result.flag === "negative"} onChange={(e) => onEnd(e.target.value)} aria-label={`${fuel} pump ${n} ending reading`} />
+      <span className="text-center text-sm font-semibold text-muted">{n}</span>
+      <NumInput className="px-2 sm:px-3" value={begin} invalid={!isValidDecimal(begin)} onChange={(e) => onBegin(e.target.value)} aria-label={`${fuel} pump ${n} beginning reading`} />
+      <NumInput className="px-2 sm:px-3" value={end} invalid={!isValidDecimal(end) || result.flag === "negative"} onChange={(e) => onEnd(e.target.value)} aria-label={`${fuel} pump ${n} ending reading`} />
       <span className={cx("num text-right", result.flag === "negative" ? "font-semibold text-short" : result.flag === "jump" ? "font-semibold text-warn" : "")}
         title={result.flag === "negative" ? "Ending is lower than beginning — not counted" : result.flag === "jump" ? "Unusually large — please double-check" : undefined}>
-        {result.liters === null ? "—" : `${result.flag ? "⚠ " : ""}${liters(result.liters)}`}
+        {result.liters === null ? "—" : <span className="inline-flex items-center gap-1">{result.flag && <Warning aria-hidden size={14} weight="fill" />}{liters(result.liters)}</span>}
       </span>
     </>
   );
@@ -301,10 +301,10 @@ function LineSection<T extends Record<string, string>>({ title, note, rows, cols
     <Section title={title} total={peso(total)} note={note}>
       {rows.length === 0 && <p className="text-sm text-muted">None.</p>}
       {rows.map((r, i) => (
-        <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-line p-3 sm:flex sm:items-end sm:border-0 sm:p-0">
+        <div key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-line p-3 sm:flex sm:items-end sm:border-0 sm:p-0">
           {cols.map((c) => (
             <label key={c.key} className={cx("block", c.wide ? "col-span-2 sm:flex-1" : "sm:w-32")}>
-              <span className="mb-0.5 block text-xs text-muted">{c.label}</span>
+              <span className="mb-1 block text-xs font-medium text-muted">{c.label}</span>
               {c.options ? (
                 <Select value={r[c.key]} onChange={(e) => edit(i, c.key, e.target.value)}>
                   {[...new Set([...c.options, r[c.key]].filter(Boolean))].map((o) => <option key={o}>{o}</option>)}
@@ -319,11 +319,11 @@ function LineSection<T extends Record<string, string>>({ title, note, rows, cols
           <div className="col-span-2 flex items-center justify-between gap-2 sm:w-36 sm:justify-end">
             <span className="num font-semibold sm:pb-3">{peso(amount(r))}</span>
             <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label={`Remove ${title} row ${i + 1}`}
-              className="grid size-12 shrink-0 place-items-center rounded-xl text-xl text-muted hover:bg-short-soft hover:text-short">×</button>
+              className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-short-soft hover:text-short"><Trash aria-hidden size={20} /></button>
           </div>
         </div>
       ))}
-      <Button type="button" size="sm" onClick={() => onChange([...rows, { ...blank }])}>+ Add row</Button>
+      <Button type="button" size="sm" onClick={() => onChange([...rows, { ...blank }])}><Plus aria-hidden size={16} weight="bold" />Add row</Button>
     </Section>
   );
 }
@@ -336,8 +336,9 @@ function Results({ t }: { t: Totals }) {
     </div>
   );
   return (
-    <Card>
-      <h2 className="mb-2 font-semibold">Results</h2>
+    <Card className="overflow-hidden p-0! sm:p-0!">
+      <div className="border-b border-line bg-sunken px-4 py-3 sm:px-5"><h2 className="font-semibold">Results</h2></div>
+      <div className="px-4 py-3 sm:px-5">
       {t.fuels.map((f) => (
         <div key={f.name} className="flex justify-between gap-3 py-1 text-sm">
           <span className="text-muted">{f.name} <span className="num">({liters(f.liters)} L)</span></span>
@@ -353,33 +354,41 @@ function Results({ t }: { t: Totals }) {
       <Row k="Total deductions" v={t.deductions} strong />
       <Row k="Expected cash" v={t.expectedCash} strong />
       <Row k="Actual cash count" v={t.actualCash} strong />
-      <div className={cx("mt-2 rounded-xl px-3 py-3 text-center", t.shortOver < 0 ? "bg-short-soft" : t.shortOver > 0 ? "bg-over-soft" : "bg-sunken")}>
-        <div className="text-xs font-semibold uppercase tracking-wide text-muted">{t.shortOver < 0 ? "Short" : t.shortOver > 0 ? "Over" : "Balanced"}</div>
-        <ShortOver value={t.shortOver} label={false} className="text-2xl" />
+      <div className={cx("mt-3 rounded-lg border px-3 py-4 text-center", t.shortOver < 0 ? "border-short/20 bg-short-soft" : t.shortOver > 0 ? "border-over/20 bg-over-soft" : "border-line bg-sunken")}>
+        <div className={cx("text-xs font-semibold uppercase tracking-wider", t.shortOver < 0 ? "text-short" : t.shortOver > 0 ? "text-over" : "text-muted")}>{t.shortOver < 0 ? "Short" : t.shortOver > 0 ? "Over" : "Balanced"}</div>
+        <ShortOver value={t.shortOver} label={false} className="text-3xl tracking-tight" />
       </div>
       <div className="mt-3 flex justify-between text-sm"><span className="text-muted">Collections (separate)</span><span className="num">{peso(t.collections)}</span></div>
       {t.warnings.length > 0 && (
-        <ul className="mt-3 space-y-1 rounded-xl bg-warn-soft p-3 text-sm text-warn">{t.warnings.map((w) => <li key={w}>⚠ {w}</li>)}</ul>
+        <ul className="mt-3 space-y-1.5 rounded-lg border border-warn/20 bg-warn-soft p-3 text-sm text-warn">
+          {t.warnings.map((w) => <li key={w} className="flex gap-2"><Warning aria-hidden size={16} weight="fill" className="mt-0.5 shrink-0" />{w}</li>)}
+        </ul>
       )}
+      </div>
     </Card>
   );
 }
 
-function SaveIndicator({ state, pill }: { state: SaveState | null; pill?: boolean }) {
+function SaveIndicator({ state }: { state: SaveState | null }) {
   if (!state) return <span className="text-xs text-muted">View only</span>;
   const text: Record<SaveState, string> = {
     saved: "All changes saved", pending: "Unsaved changes…", saving: "Saving…",
     offline: "Offline · saved on this phone, will sync", conflict: "Changed elsewhere · reload", error: "Save failed · retrying",
   };
   const tone = state === "saved" ? "text-over" : state === "offline" || state === "pending" || state === "saving" ? "text-muted" : "text-short";
-  return <span role="status" className={cx("text-xs", tone, pill && "rounded-full border border-line bg-surface px-3 py-1.5 shadow-sm")}>{text[state]}</span>;
+  const Icon = state === "saved" ? CloudCheck : state === "offline" ? CloudSlash : null;
+  return (
+    <span role="status" className={cx("inline-flex items-center gap-1.5 text-xs font-medium", tone)}>
+      {Icon && <Icon aria-hidden size={16} />}{text[state]}
+    </span>
+  );
 }
 
 function History({ audit }: { audit: ReportData["audit"] }) {
   const verb: Record<string, string> = { create: "created", edit: "edited", submit: "submitted", check: "checked", return: "returned", uncheck: "cleared checked status" };
   return (
-    <details className="no-print rounded-2xl border border-line bg-surface">
-      <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold">History ({audit.length})</summary>
+    <details className="group no-print rounded-xl border border-line bg-surface shadow-xs">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-4 font-semibold hover:bg-sunken/60"><CaretRight aria-hidden size={16} weight="bold" className="text-muted transition-transform duration-200 group-open:rotate-90" />History ({audit.length})</summary>
       <ol className="space-y-2 px-4 pb-4 text-sm">
         {audit.map((a, i) => (
           <li key={i}><span className="text-muted">{fmtDateTime(a.at)}</span> · {a.user_name ?? "Someone"} {verb[a.action] ?? a.action}{a.detail ? `: ${a.detail}` : ""}</li>
